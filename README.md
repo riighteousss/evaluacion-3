@@ -38,3 +38,6 @@ FastAPI incluye una interfaz visual para probar envíos de fotos.
 Para el proyecto final, deberás:
 1. Reemplazar el modelo pre-entrenado de PyTorch en `app.py` por el modelo de reconocimiento facial que entrenaste con los datos del curso.
 2. Modificar la respuesta para que devuelva el nombre de la persona en lugar de un número de clase genérico.
+## Evaluación 3 · Extracción de facturas con BERT
+
+La evaluación incluye código Python, 30 PDF de prueba, una base SQLite, el informe y la presentación. Sigue la [guía de instalación y ejecución para Windows, Linux y macOS](Evaluacion_3/README.md).
