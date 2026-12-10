@@ -50,6 +50,17 @@ Las instrucciones de Linux y macOS se basan en las distribuciones oficiales de P
 | `resultados.json` | Métricas por entidad, datos de la partición, historial, recuperaciones y alertas |
 | `facturas.sqlite` | Tablas de facturas, ítems y alertas |
 
+## Informe técnico y diagramas BPMN
+
+`Informe_EP3.md` es la fuente editable del informe distribuible `Informe_EP3.pdf`. Incluye tres diagramas BPMN 2.0: el flujo de extracción PDF a SQLite, el ajuste y evaluación de BERT, y la validación/persistencia de cada factura. Para regenerar solo el informe, desde esta carpeta instala ReportLab y ejecuta:
+
+```powershell
+python -m pip install "reportlab>=4.0,<5.0"
+python generar_informe.py
+```
+
+El generador lee las métricas ya existentes en `resultados.json`; no entrena el modelo ni modifica `facturas.sqlite`, `gold_standard.csv`, `predicciones.csv` o `extraccion_final.csv`.
+
 Cada ejecución ajusta BERT, selecciona la primera época de mayor F1 de validación y mide el rendimiento en seis facturas reservadas. La descarga se reutiliza desde la caché de Hugging Face. Para usar archivos del modelo que ya descargaste, añade `--modelo "ruta/al/modelo"`. Para regenerar el CSV de referencia desde los PDF originales, ejecuta `facturas.py --anotar` con el mismo Python del entorno.
 
 La referencia se reconstruyó con la plantilla de los PDF. Las métricas corresponden a BERT antes de aplicar la recuperación. Para páginas escaneadas el lector indica que se requiere OCR.
