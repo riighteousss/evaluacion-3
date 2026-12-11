@@ -1,0 +1,187 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="AjusteEvaluacion_Definitions" targetNamespace="https://riighteousss.github.io/evaluacion-3/bpmn" exporter="Evaluacion_3" exporterVersion="1.0">
+  <bpmn:collaboration id="AjusteEvaluacion_Collaboration">
+    <bpmn:participant id="AjusteEvaluacion_Participant" name="Ajuste y evaluación de BERT" processRef="AjusteEvaluacion" />
+  </bpmn:collaboration>
+  <bpmn:process id="AjusteEvaluacion" name="Ajuste y evaluación de BERT" isExecutable="false">
+    <bpmn:laneSet id="AjusteEvaluacion_LaneSet">
+      <bpmn:lane id="LaneAjuste" name="Preparación, ajuste y selección">
+        <bpmn:flowNodeRef>Inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>LeerGold</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SepararDocs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EtiquetarBIO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Entrenar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>MedirValidacion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FinEntrenamiento</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SiguienteEpoca</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="LanePrueba" name="Evaluación final sobre prueba reservada">
+        <bpmn:flowNodeRef>Restaurar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>PredecirPrueba</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CalcularMetricas</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Fin</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Inicio" name="Inicio">
+      <bpmn:outgoing>E01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="LeerGold" name="Leer y validar 454 anotaciones">
+      <bpmn:incoming>E01</bpmn:incoming>
+      <bpmn:outgoing>E02</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="SepararDocs" name="Separar por factura: 20 entrenamiento, 4 validación y 6 prueba">
+      <bpmn:incoming>E02</bpmn:incoming>
+      <bpmn:outgoing>E03</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="EtiquetarBIO" name="Tokenizar y asignar etiquetas BIO">
+      <bpmn:incoming>E03</bpmn:incoming>
+      <bpmn:outgoing>E04</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Entrenar" name="Ajustar últimas capas de BERT y clasificador">
+      <bpmn:incoming>E04</bpmn:incoming>
+      <bpmn:incoming>E08</bpmn:incoming>
+      <bpmn:outgoing>E05</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="MedirValidacion" name="Medir F1 de validación y guardar mejor checkpoint">
+      <bpmn:incoming>E05</bpmn:incoming>
+      <bpmn:outgoing>E06</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="FinEntrenamiento" name="¿22 épocas o F1 = 1?">
+      <bpmn:incoming>E06</bpmn:incoming>
+      <bpmn:outgoing>E07</bpmn:outgoing>
+      <bpmn:outgoing>E09</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="SiguienteEpoca" name="Continuar con la época siguiente">
+      <bpmn:incoming>E07</bpmn:incoming>
+      <bpmn:outgoing>E08</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Restaurar" name="Restaurar mejor época (16)">
+      <bpmn:incoming>E09</bpmn:incoming>
+      <bpmn:outgoing>E10</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="PredecirPrueba" name="Predecir las seis facturas reservadas">
+      <bpmn:incoming>E10</bpmn:incoming>
+      <bpmn:outgoing>E11</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="CalcularMetricas" name="Calcular precisión, recall y F1 exactos">
+      <bpmn:incoming>E11</bpmn:incoming>
+      <bpmn:outgoing>E12</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="Fin" name="Fin">
+      <bpmn:incoming>E12</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="E01" sourceRef="Inicio" targetRef="LeerGold" />
+    <bpmn:sequenceFlow id="E02" sourceRef="LeerGold" targetRef="SepararDocs" />
+    <bpmn:sequenceFlow id="E03" sourceRef="SepararDocs" targetRef="EtiquetarBIO" />
+    <bpmn:sequenceFlow id="E04" sourceRef="EtiquetarBIO" targetRef="Entrenar" />
+    <bpmn:sequenceFlow id="E05" sourceRef="Entrenar" targetRef="MedirValidacion" />
+    <bpmn:sequenceFlow id="E06" sourceRef="MedirValidacion" targetRef="FinEntrenamiento" />
+    <bpmn:sequenceFlow id="E07" sourceRef="FinEntrenamiento" targetRef="SiguienteEpoca" name="No" />
+    <bpmn:sequenceFlow id="E08" sourceRef="SiguienteEpoca" targetRef="Entrenar" />
+    <bpmn:sequenceFlow id="E09" sourceRef="FinEntrenamiento" targetRef="Restaurar" name="Sí" />
+    <bpmn:sequenceFlow id="E10" sourceRef="Restaurar" targetRef="PredecirPrueba" />
+    <bpmn:sequenceFlow id="E11" sourceRef="PredecirPrueba" targetRef="CalcularMetricas" />
+    <bpmn:sequenceFlow id="E12" sourceRef="CalcularMetricas" targetRef="Fin" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="AjusteEvaluacion_Diagram" name="Ajuste y evaluación de BERT">
+    <bpmndi:BPMNPlane id="AjusteEvaluacion_Plane" bpmnElement="AjusteEvaluacion_Participant">
+      <bpmndi:BPMNShape id="AjusteEvaluacion_Participant_di" bpmnElement="AjusteEvaluacion_Participant" isHorizontal="true" isExpanded="true">
+        <dc:Bounds x="0" y="0" width="1400" height="510" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LaneAjuste_di" bpmnElement="LaneAjuste" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1400" height="330" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LanePrueba_di" bpmnElement="LanePrueba" isHorizontal="true">
+        <dc:Bounds x="0" y="330" width="1400" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Inicio_di" bpmnElement="Inicio" isMarkerVisible="true">
+        <dc:Bounds x="25" y="62" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LeerGold_di" bpmnElement="LeerGold" isMarkerVisible="true">
+        <dc:Bounds x="100" y="48" width="145" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SepararDocs_di" bpmnElement="SepararDocs" isMarkerVisible="true">
+        <dc:Bounds x="285" y="48" width="175" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EtiquetarBIO_di" bpmnElement="EtiquetarBIO" isMarkerVisible="true">
+        <dc:Bounds x="500" y="48" width="165" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Entrenar_di" bpmnElement="Entrenar" isMarkerVisible="true">
+        <dc:Bounds x="700" y="48" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MedirValidacion_di" bpmnElement="MedirValidacion" isMarkerVisible="true">
+        <dc:Bounds x="910" y="48" width="180" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FinEntrenamiento_di" bpmnElement="FinEntrenamiento" isMarkerVisible="true">
+        <dc:Bounds x="1135" y="55" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SiguienteEpoca_di" bpmnElement="SiguienteEpoca" isMarkerVisible="true">
+        <dc:Bounds x="1115" y="200" width="175" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Restaurar_di" bpmnElement="Restaurar" isMarkerVisible="true">
+        <dc:Bounds x="470" y="375" width="165" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PredecirPrueba_di" bpmnElement="PredecirPrueba" isMarkerVisible="true">
+        <dc:Bounds x="700" y="375" width="175" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CalcularMetricas_di" bpmnElement="CalcularMetricas" isMarkerVisible="true">
+        <dc:Bounds x="940" y="375" width="175" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fin_di" bpmnElement="Fin" isMarkerVisible="true">
+        <dc:Bounds x="1190" y="389" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E01_di" bpmnElement="E01">
+        <di:waypoint x="61" y="80.0" />
+        <di:waypoint x="100" y="80.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E02_di" bpmnElement="E02">
+        <di:waypoint x="245" y="80.0" />
+        <di:waypoint x="285" y="80.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E03_di" bpmnElement="E03">
+        <di:waypoint x="460" y="80.0" />
+        <di:waypoint x="500" y="80.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E04_di" bpmnElement="E04">
+        <di:waypoint x="665" y="80.0" />
+        <di:waypoint x="700" y="80.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E05_di" bpmnElement="E05">
+        <di:waypoint x="870" y="80.0" />
+        <di:waypoint x="910" y="80.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E06_di" bpmnElement="E06">
+        <di:waypoint x="1090" y="80.0" />
+        <di:waypoint x="1135" y="80.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E07_di" bpmnElement="E07">
+        <di:waypoint x="1185" y="105" />
+        <di:waypoint x="1185" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E08_di" bpmnElement="E08">
+        <di:waypoint x="1115" y="232" />
+        <di:waypoint x="1080" y="290" />
+        <di:waypoint x="785" y="290" />
+        <di:waypoint x="785" y="112" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E09_di" bpmnElement="E09">
+        <di:waypoint x="1160" y="105" />
+        <di:waypoint x="1160" y="350" />
+        <di:waypoint x="552" y="350" />
+        <di:waypoint x="552" y="375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E10_di" bpmnElement="E10">
+        <di:waypoint x="635" y="407.0" />
+        <di:waypoint x="700" y="407.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E11_di" bpmnElement="E11">
+        <di:waypoint x="875" y="407.0" />
+        <di:waypoint x="940" y="407.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E12_di" bpmnElement="E12">
+        <di:waypoint x="1115" y="407.0" />
+        <di:waypoint x="1190" y="407.0" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,248 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="ValidacionPersistencia_Definitions" targetNamespace="https://riighteousss.github.io/evaluacion-3/bpmn" exporter="Evaluacion_3" exporterVersion="1.0">
+  <bpmn:collaboration id="ValidacionPersistencia_Collaboration">
+    <bpmn:participant id="ValidacionPersistencia_Participant" name="Validación y persistencia por factura" processRef="ValidacionPersistencia" />
+  </bpmn:collaboration>
+  <bpmn:process id="ValidacionPersistencia" name="Validación y persistencia por factura" isExecutable="false">
+    <bpmn:laneSet id="ValidacionPersistencia_LaneSet">
+      <bpmn:lane id="LaneExtraccion" name="Extracción y normalización">
+        <bpmn:flowNodeRef>Inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RecibirTramos</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>NormalizarDatos</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EstructuraCompleta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RecuperarTexto</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>PlantillaValida</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RechazoEstructura</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="LaneValidacion" name="Validación y recuperación">
+        <bpmn:flowNodeRef>ValidarCampos</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>HayAlertas</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GuardarAlertas</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="LanePersistencia" name="Transacción y resultado de carga">
+        <bpmn:flowNodeRef>Insertar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>InsercionCorrecta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FinCarga</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Revertir</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FinRechazoBD</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Inicio" name="Inicio">
+      <bpmn:outgoing>V01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="RecibirTramos" name="Recibir tramos predichos por BERT">
+      <bpmn:incoming>V01</bpmn:incoming>
+      <bpmn:outgoing>V02</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="NormalizarDatos" name="Normalizar tipos y campos">
+      <bpmn:incoming>V02</bpmn:incoming>
+      <bpmn:outgoing>V03</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="EstructuraCompleta" name="¿Estructura válida?">
+      <bpmn:incoming>V03</bpmn:incoming>
+      <bpmn:outgoing>V04</bpmn:outgoing>
+      <bpmn:outgoing>V05</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="RecuperarTexto" name="Releer texto con plantilla conocida">
+      <bpmn:incoming>V05</bpmn:incoming>
+      <bpmn:outgoing>V06</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="PlantillaValida" name="¿Recuperación válida?">
+      <bpmn:incoming>V06</bpmn:incoming>
+      <bpmn:outgoing>V07</bpmn:outgoing>
+      <bpmn:outgoing>V08</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="RechazoEstructura" name="Fin: sin carga, estructura inválida">
+      <bpmn:incoming>V08</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="ValidarCampos" name="Validar campos, RUT y totales">
+      <bpmn:incoming>V04</bpmn:incoming>
+      <bpmn:incoming>V07</bpmn:incoming>
+      <bpmn:outgoing>V09</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="HayAlertas" name="¿Se detectan inconsistencias?">
+      <bpmn:incoming>V09</bpmn:incoming>
+      <bpmn:outgoing>V10</bpmn:outgoing>
+      <bpmn:outgoing>V11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="GuardarAlertas" name="Registrar alertas y conservar valores">
+      <bpmn:incoming>V11</bpmn:incoming>
+      <bpmn:outgoing>V12</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Insertar" name="Insertar cabecera, ítems y alertas en transacción">
+      <bpmn:incoming>V10</bpmn:incoming>
+      <bpmn:incoming>V12</bpmn:incoming>
+      <bpmn:outgoing>V13</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="InsercionCorrecta" name="¿Inserción correcta?">
+      <bpmn:incoming>V13</bpmn:incoming>
+      <bpmn:outgoing>V14</bpmn:outgoing>
+      <bpmn:outgoing>V15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="FinCarga" name="Fin: cargada">
+      <bpmn:incoming>V14</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Revertir" name="Revertir transacción y registrar rechazo">
+      <bpmn:incoming>V15</bpmn:incoming>
+      <bpmn:outgoing>V16</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="FinRechazoBD" name="Fin: rechazada">
+      <bpmn:incoming>V16</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="V01" sourceRef="Inicio" targetRef="RecibirTramos" />
+    <bpmn:sequenceFlow id="V02" sourceRef="RecibirTramos" targetRef="NormalizarDatos" />
+    <bpmn:sequenceFlow id="V03" sourceRef="NormalizarDatos" targetRef="EstructuraCompleta" />
+    <bpmn:sequenceFlow id="V04" sourceRef="EstructuraCompleta" targetRef="ValidarCampos" name="Sí" />
+    <bpmn:sequenceFlow id="V05" sourceRef="EstructuraCompleta" targetRef="RecuperarTexto" name="No" />
+    <bpmn:sequenceFlow id="V06" sourceRef="RecuperarTexto" targetRef="PlantillaValida" />
+    <bpmn:sequenceFlow id="V07" sourceRef="PlantillaValida" targetRef="ValidarCampos" name="Sí" />
+    <bpmn:sequenceFlow id="V08" sourceRef="PlantillaValida" targetRef="RechazoEstructura" name="No" />
+    <bpmn:sequenceFlow id="V09" sourceRef="ValidarCampos" targetRef="HayAlertas" />
+    <bpmn:sequenceFlow id="V10" sourceRef="HayAlertas" targetRef="Insertar" name="No" />
+    <bpmn:sequenceFlow id="V11" sourceRef="HayAlertas" targetRef="GuardarAlertas" name="Sí" />
+    <bpmn:sequenceFlow id="V12" sourceRef="GuardarAlertas" targetRef="Insertar" />
+    <bpmn:sequenceFlow id="V13" sourceRef="Insertar" targetRef="InsercionCorrecta" />
+    <bpmn:sequenceFlow id="V14" sourceRef="InsercionCorrecta" targetRef="FinCarga" name="Sí" />
+    <bpmn:sequenceFlow id="V15" sourceRef="InsercionCorrecta" targetRef="Revertir" name="No" />
+    <bpmn:sequenceFlow id="V16" sourceRef="Revertir" targetRef="FinRechazoBD" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="ValidacionPersistencia_Diagram" name="Validación y persistencia por factura">
+    <bpmndi:BPMNPlane id="ValidacionPersistencia_Plane" bpmnElement="ValidacionPersistencia_Participant">
+      <bpmndi:BPMNShape id="ValidacionPersistencia_Participant_di" bpmnElement="ValidacionPersistencia_Participant" isHorizontal="true" isExpanded="true">
+        <dc:Bounds x="0" y="0" width="1500" height="580" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LaneExtraccion_di" bpmnElement="LaneExtraccion" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1500" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LaneValidacion_di" bpmnElement="LaneValidacion" isHorizontal="true">
+        <dc:Bounds x="0" y="150" width="1500" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LanePersistencia_di" bpmnElement="LanePersistencia" isHorizontal="true">
+        <dc:Bounds x="0" y="360" width="1500" height="220" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Inicio_di" bpmnElement="Inicio" isMarkerVisible="true">
+        <dc:Bounds x="25" y="50" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RecibirTramos_di" bpmnElement="RecibirTramos" isMarkerVisible="true">
+        <dc:Bounds x="95" y="36" width="155" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NormalizarDatos_di" bpmnElement="NormalizarDatos" isMarkerVisible="true">
+        <dc:Bounds x="290" y="36" width="150" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EstructuraCompleta_di" bpmnElement="EstructuraCompleta" isMarkerVisible="true">
+        <dc:Bounds x="500" y="43" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RecuperarTexto_di" bpmnElement="RecuperarTexto" isMarkerVisible="true">
+        <dc:Bounds x="675" y="36" width="165" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PlantillaValida_di" bpmnElement="PlantillaValida" isMarkerVisible="true">
+        <dc:Bounds x="900" y="43" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RechazoEstructura_di" bpmnElement="RechazoEstructura" isMarkerVisible="true">
+        <dc:Bounds x="1130" y="50" width="42" height="42" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ValidarCampos_di" bpmnElement="ValidarCampos" isMarkerVisible="true">
+        <dc:Bounds x="690" y="215" width="165" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="HayAlertas_di" bpmnElement="HayAlertas" isMarkerVisible="true">
+        <dc:Bounds x="915" y="222" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GuardarAlertas_di" bpmnElement="GuardarAlertas" isMarkerVisible="true">
+        <dc:Bounds x="1075" y="275" width="175" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Insertar_di" bpmnElement="Insertar" isMarkerVisible="true">
+        <dc:Bounds x="985" y="430" width="190" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="InsercionCorrecta_di" bpmnElement="InsercionCorrecta" isMarkerVisible="true">
+        <dc:Bounds x="1225" y="437" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FinCarga_di" bpmnElement="FinCarga" isMarkerVisible="true">
+        <dc:Bounds x="1425" y="444" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Revertir_di" bpmnElement="Revertir" isMarkerVisible="true">
+        <dc:Bounds x="1120" y="505" width="175" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FinRechazoBD_di" bpmnElement="FinRechazoBD" isMarkerVisible="true">
+        <dc:Bounds x="1350" y="517" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="V01_di" bpmnElement="V01">
+        <di:waypoint x="61" y="68.0" />
+        <di:waypoint x="95" y="68.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V02_di" bpmnElement="V02">
+        <di:waypoint x="250" y="68.0" />
+        <di:waypoint x="290" y="68.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V03_di" bpmnElement="V03">
+        <di:waypoint x="440" y="68.0" />
+        <di:waypoint x="500" y="68.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V04_di" bpmnElement="V04">
+        <di:waypoint x="525" y="93" />
+        <di:waypoint x="525" y="185" />
+        <di:waypoint x="772" y="185" />
+        <di:waypoint x="772" y="215" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V05_di" bpmnElement="V05">
+        <di:waypoint x="550" y="68.0" />
+        <di:waypoint x="675" y="68.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V06_di" bpmnElement="V06">
+        <di:waypoint x="840" y="68.0" />
+        <di:waypoint x="900" y="68.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V07_di" bpmnElement="V07">
+        <di:waypoint x="925" y="93" />
+        <di:waypoint x="925" y="180" />
+        <di:waypoint x="772" y="180" />
+        <di:waypoint x="772" y="215" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V08_di" bpmnElement="V08">
+        <di:waypoint x="950" y="68.0" />
+        <di:waypoint x="1040.0" y="68.0" />
+        <di:waypoint x="1040.0" y="71.0" />
+        <di:waypoint x="1130" y="71.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V09_di" bpmnElement="V09">
+        <di:waypoint x="855" y="247.0" />
+        <di:waypoint x="915" y="247.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V10_di" bpmnElement="V10">
+        <di:waypoint x="940" y="272" />
+        <di:waypoint x="940" y="397" />
+        <di:waypoint x="1080" y="397" />
+        <di:waypoint x="1080" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V11_di" bpmnElement="V11">
+        <di:waypoint x="965" y="247.0" />
+        <di:waypoint x="1020.0" y="247.0" />
+        <di:waypoint x="1020.0" y="307.0" />
+        <di:waypoint x="1075" y="307.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V12_di" bpmnElement="V12">
+        <di:waypoint x="1162" y="339" />
+        <di:waypoint x="1162" y="395" />
+        <di:waypoint x="1080" y="395" />
+        <di:waypoint x="1080" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V13_di" bpmnElement="V13">
+        <di:waypoint x="1175" y="462.0" />
+        <di:waypoint x="1225" y="462.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V14_di" bpmnElement="V14">
+        <di:waypoint x="1275" y="462.0" />
+        <di:waypoint x="1425" y="462.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V15_di" bpmnElement="V15">
+        <di:waypoint x="1250" y="462" />
+        <di:waypoint x="1250" y="485" />
+        <di:waypoint x="1207" y="485" />
+        <di:waypoint x="1207" y="505" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="V16_di" bpmnElement="V16">
+        <di:waypoint x="1295" y="535.0" />
+        <di:waypoint x="1350" y="535.0" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

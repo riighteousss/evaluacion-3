@@ -1,0 +1,222 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="FacturaPrincipal_Definitions" targetNamespace="https://riighteousss.github.io/evaluacion-3/bpmn" exporter="Evaluacion_3" exporterVersion="1.0">
+  <bpmn:collaboration id="FacturaPrincipal_Collaboration">
+    <bpmn:participant id="FacturaPrincipal_Participant" name="Extracción de facturas PDF a SQLite" processRef="FacturaPrincipal" />
+  </bpmn:collaboration>
+  <bpmn:process id="FacturaPrincipal" name="Extracción de facturas PDF a SQLite" isExecutable="false">
+    <bpmn:laneSet id="FacturaPrincipal_LaneSet">
+      <bpmn:lane id="LaneEntrada" name="Documentos de entrada">
+        <bpmn:flowNodeRef>Inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>LeerPDF</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>TieneTexto</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FinOCR</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="LaneModelo" name="Modelo y recuperación por plantilla">
+        <bpmn:flowNodeRef>AjustarBERT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>PredecirBIO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EstructuraValida</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RecuperarPlantilla</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RecuperacionValida</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FinRechazo</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="LaneDatos" name="Validación y persistencia">
+        <bpmn:flowNodeRef>Normalizar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Validar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GuardarSQLite</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FinCarga</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Inicio" name="Inicio">
+      <bpmn:outgoing>F01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="LeerPDF" name="Leer PDF con pdfplumber y conservar saltos de línea">
+      <bpmn:incoming>F01</bpmn:incoming>
+      <bpmn:outgoing>F02</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="TieneTexto" name="¿Todos los PDF tienen texto?">
+      <bpmn:incoming>F02</bpmn:incoming>
+      <bpmn:outgoing>F03</bpmn:outgoing>
+      <bpmn:outgoing>F04</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="FinOCR" name="Fin: OCR no disponible">
+      <bpmn:incoming>F04</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="AjustarBERT" name="Ajustar BERT con las particiones por factura">
+      <bpmn:incoming>F03</bpmn:incoming>
+      <bpmn:outgoing>F05</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="PredecirBIO" name="Predecir entidades BIO y reconstruir tramos">
+      <bpmn:incoming>F05</bpmn:incoming>
+      <bpmn:outgoing>F06</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="EstructuraValida" name="¿Campos y valores válidos?">
+      <bpmn:incoming>F06</bpmn:incoming>
+      <bpmn:outgoing>F07</bpmn:outgoing>
+      <bpmn:outgoing>F08</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="RecuperarPlantilla" name="Recuperar desde la plantilla conocida">
+      <bpmn:incoming>F08</bpmn:incoming>
+      <bpmn:outgoing>F09</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="RecuperacionValida" name="¿Recuperación válida?">
+      <bpmn:incoming>F09</bpmn:incoming>
+      <bpmn:outgoing>F10</bpmn:outgoing>
+      <bpmn:outgoing>F11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="FinRechazo" name="Fin: factura rechazada">
+      <bpmn:incoming>F11</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Normalizar" name="Normalizar fechas, RUT y montos CLP">
+      <bpmn:incoming>F07</bpmn:incoming>
+      <bpmn:incoming>F10</bpmn:incoming>
+      <bpmn:outgoing>F12</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Validar" name="Comprobar campos y totales; conservar alertas">
+      <bpmn:incoming>F12</bpmn:incoming>
+      <bpmn:outgoing>F13</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="GuardarSQLite" name="Guardar factura, ítems y alertas en transacción SQLite">
+      <bpmn:incoming>F13</bpmn:incoming>
+      <bpmn:outgoing>F14</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="FinCarga" name="Fin: factura cargada">
+      <bpmn:incoming>F14</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="F01" sourceRef="Inicio" targetRef="LeerPDF" />
+    <bpmn:sequenceFlow id="F02" sourceRef="LeerPDF" targetRef="TieneTexto" />
+    <bpmn:sequenceFlow id="F03" sourceRef="TieneTexto" targetRef="AjustarBERT" name="Sí" />
+    <bpmn:sequenceFlow id="F04" sourceRef="TieneTexto" targetRef="FinOCR" name="No" />
+    <bpmn:sequenceFlow id="F05" sourceRef="AjustarBERT" targetRef="PredecirBIO" />
+    <bpmn:sequenceFlow id="F06" sourceRef="PredecirBIO" targetRef="EstructuraValida" />
+    <bpmn:sequenceFlow id="F07" sourceRef="EstructuraValida" targetRef="Normalizar" name="Sí" />
+    <bpmn:sequenceFlow id="F08" sourceRef="EstructuraValida" targetRef="RecuperarPlantilla" name="No" />
+    <bpmn:sequenceFlow id="F09" sourceRef="RecuperarPlantilla" targetRef="RecuperacionValida" />
+    <bpmn:sequenceFlow id="F10" sourceRef="RecuperacionValida" targetRef="Normalizar" name="Sí" />
+    <bpmn:sequenceFlow id="F11" sourceRef="RecuperacionValida" targetRef="FinRechazo" name="No" />
+    <bpmn:sequenceFlow id="F12" sourceRef="Normalizar" targetRef="Validar" />
+    <bpmn:sequenceFlow id="F13" sourceRef="Validar" targetRef="GuardarSQLite" />
+    <bpmn:sequenceFlow id="F14" sourceRef="GuardarSQLite" targetRef="FinCarga" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="FacturaPrincipal_Diagram" name="Extracción de facturas PDF a SQLite">
+    <bpmndi:BPMNPlane id="FacturaPrincipal_Plane" bpmnElement="FacturaPrincipal_Participant">
+      <bpmndi:BPMNShape id="FacturaPrincipal_Participant_di" bpmnElement="FacturaPrincipal_Participant" isHorizontal="true" isExpanded="true">
+        <dc:Bounds x="0" y="0" width="1460" height="560" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LaneEntrada_di" bpmnElement="LaneEntrada" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1460" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LaneModelo_di" bpmnElement="LaneModelo" isHorizontal="true">
+        <dc:Bounds x="0" y="130" width="1460" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LaneDatos_di" bpmnElement="LaneDatos" isHorizontal="true">
+        <dc:Bounds x="0" y="360" width="1460" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Inicio_di" bpmnElement="Inicio" isMarkerVisible="true">
+        <dc:Bounds x="35" y="44" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LeerPDF_di" bpmnElement="LeerPDF" isMarkerVisible="true">
+        <dc:Bounds x="105" y="30" width="165" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TieneTexto_di" bpmnElement="TieneTexto" isMarkerVisible="true">
+        <dc:Bounds x="325" y="37" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FinOCR_di" bpmnElement="FinOCR" isMarkerVisible="true">
+        <dc:Bounds x="535" y="44" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AjustarBERT_di" bpmnElement="AjustarBERT" isMarkerVisible="true">
+        <dc:Bounds x="390" y="175" width="175" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PredecirBIO_di" bpmnElement="PredecirBIO" isMarkerVisible="true">
+        <dc:Bounds x="610" y="175" width="175" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EstructuraValida_di" bpmnElement="EstructuraValida" isMarkerVisible="true">
+        <dc:Bounds x="840" y="182" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RecuperarPlantilla_di" bpmnElement="RecuperarPlantilla" isMarkerVisible="true">
+        <dc:Bounds x="620" y="280" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RecuperacionValida_di" bpmnElement="RecuperacionValida" isMarkerVisible="true">
+        <dc:Bounds x="865" y="287" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FinRechazo_di" bpmnElement="FinRechazo" isMarkerVisible="true">
+        <dc:Bounds x="1110" y="294" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Normalizar_di" bpmnElement="Normalizar" isMarkerVisible="true">
+        <dc:Bounds x="685" y="415" width="160" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Validar_di" bpmnElement="Validar" isMarkerVisible="true">
+        <dc:Bounds x="900" y="415" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GuardarSQLite_di" bpmnElement="GuardarSQLite" isMarkerVisible="true">
+        <dc:Bounds x="1120" y="415" width="185" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FinCarga_di" bpmnElement="FinCarga" isMarkerVisible="true">
+        <dc:Bounds x="1370" y="429" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F01_di" bpmnElement="F01">
+        <di:waypoint x="71" y="62.0" />
+        <di:waypoint x="105" y="62.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F02_di" bpmnElement="F02">
+        <di:waypoint x="270" y="62.0" />
+        <di:waypoint x="325" y="62.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F03_di" bpmnElement="F03">
+        <di:waypoint x="350" y="87" />
+        <di:waypoint x="350" y="154" />
+        <di:waypoint x="477" y="154" />
+        <di:waypoint x="477" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F04_di" bpmnElement="F04">
+        <di:waypoint x="375" y="62.0" />
+        <di:waypoint x="535" y="62.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F05_di" bpmnElement="F05">
+        <di:waypoint x="565" y="207.0" />
+        <di:waypoint x="610" y="207.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F06_di" bpmnElement="F06">
+        <di:waypoint x="785" y="207.0" />
+        <di:waypoint x="840" y="207.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F07_di" bpmnElement="F07">
+        <di:waypoint x="865" y="232" />
+        <di:waypoint x="865" y="385" />
+        <di:waypoint x="765" y="385" />
+        <di:waypoint x="765" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F08_di" bpmnElement="F08">
+        <di:waypoint x="840" y="207" />
+        <di:waypoint x="810" y="207" />
+        <di:waypoint x="810" y="312" />
+        <di:waypoint x="790" y="312" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F09_di" bpmnElement="F09">
+        <di:waypoint x="790" y="312.0" />
+        <di:waypoint x="865" y="312.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F10_di" bpmnElement="F10">
+        <di:waypoint x="890" y="337" />
+        <di:waypoint x="890" y="390" />
+        <di:waypoint x="765" y="390" />
+        <di:waypoint x="765" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F11_di" bpmnElement="F11">
+        <di:waypoint x="915" y="312.0" />
+        <di:waypoint x="1110" y="312.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F12_di" bpmnElement="F12">
+        <di:waypoint x="845" y="447.0" />
+        <di:waypoint x="900" y="447.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F13_di" bpmnElement="F13">
+        <di:waypoint x="1070" y="447.0" />
+        <di:waypoint x="1120" y="447.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F14_di" bpmnElement="F14">
+        <di:waypoint x="1305" y="447.0" />
+        <di:waypoint x="1370" y="447.0" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

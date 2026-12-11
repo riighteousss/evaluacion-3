@@ -61,6 +61,14 @@ python generar_informe.py
 
 El generador lee las métricas ya existentes en `resultados.json`; no entrena el modelo ni modifica `facturas.sqlite`, `gold_standard.csv`, `predicciones.csv` o `extraccion_final.csv`.
 
+Los modelos BPMN 2.0 editables están en `diagramas/` y se pueden abrir directamente en Bizagi Modeler, Camunda Modeler u otra aplicación compatible:
+
+- `01-extraccion-facturas.bpmn` — flujo principal desde PDF hasta SQLite.
+- `02-ajuste-evaluacion-bert.bpmn` — partición, ajuste y evaluación del modelo.
+- `03-validacion-persistencia.bpmn` — validación, alertas, recuperación y almacenamiento.
+
+Para regenerar esos archivos desde esta carpeta, ejecuta `python exportar_bpmn.py`. El primer diagrama es una reconstrucción interpretativa de la fotografía de referencia; sus rótulos no son suficientemente legibles para identificar cada detalle.
+
 Cada ejecución ajusta BERT, selecciona la primera época de mayor F1 de validación y mide el rendimiento en seis facturas reservadas. La descarga se reutiliza desde la caché de Hugging Face. Para usar archivos del modelo que ya descargaste, añade `--modelo "ruta/al/modelo"`. Para regenerar el CSV de referencia desde los PDF originales, ejecuta `facturas.py --anotar` con el mismo Python del entorno.
 
 La referencia se reconstruyó con la plantilla de los PDF. Las métricas corresponden a BERT antes de aplicar la recuperación. Para páginas escaneadas el lector indica que se requiere OCR.
