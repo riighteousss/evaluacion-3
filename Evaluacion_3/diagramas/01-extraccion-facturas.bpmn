@@ -98,7 +98,7 @@
     <bpmn:sequenceFlow id="F14" sourceRef="GuardarSQLite" targetRef="FinCarga" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="FacturaPrincipal_Diagram" name="Extracción de facturas PDF a SQLite">
-    <bpmndi:BPMNPlane id="FacturaPrincipal_Plane" bpmnElement="FacturaPrincipal_Participant">
+    <bpmndi:BPMNPlane id="FacturaPrincipal_Plane" bpmnElement="FacturaPrincipal_Collaboration">
       <bpmndi:BPMNShape id="FacturaPrincipal_Participant_di" bpmnElement="FacturaPrincipal_Participant" isHorizontal="true" isExpanded="true">
         <dc:Bounds x="0" y="0" width="1460" height="560" />
       </bpmndi:BPMNShape>

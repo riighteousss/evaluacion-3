@@ -107,7 +107,7 @@
     <bpmn:sequenceFlow id="V16" sourceRef="Revertir" targetRef="FinRechazoBD" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="ValidacionPersistencia_Diagram" name="Validación y persistencia por factura">
-    <bpmndi:BPMNPlane id="ValidacionPersistencia_Plane" bpmnElement="ValidacionPersistencia_Participant">
+    <bpmndi:BPMNPlane id="ValidacionPersistencia_Plane" bpmnElement="ValidacionPersistencia_Collaboration">
       <bpmndi:BPMNShape id="ValidacionPersistencia_Participant_di" bpmnElement="ValidacionPersistencia_Participant" isHorizontal="true" isExpanded="true">
         <dc:Bounds x="0" y="0" width="1500" height="580" />
       </bpmndi:BPMNShape>

@@ -106,7 +106,7 @@ def build_diagram(model):
     })
     plane = ET.SubElement(diagram, tag(BPMNDI, "BPMNPlane"), {
         "id": model["id"] + "_Plane",
-        "bpmnElement": participant_id,
+        "bpmnElement": model["id"] + "_Collaboration",
     })
     pool_height = max(lane["y"] + lane["height"] for lane in model["lanes"])
     pool_width = model["width"]

@@ -84,7 +84,7 @@
     <bpmn:sequenceFlow id="E12" sourceRef="CalcularMetricas" targetRef="Fin" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="AjusteEvaluacion_Diagram" name="Ajuste y evaluación de BERT">
-    <bpmndi:BPMNPlane id="AjusteEvaluacion_Plane" bpmnElement="AjusteEvaluacion_Participant">
+    <bpmndi:BPMNPlane id="AjusteEvaluacion_Plane" bpmnElement="AjusteEvaluacion_Collaboration">
       <bpmndi:BPMNShape id="AjusteEvaluacion_Participant_di" bpmnElement="AjusteEvaluacion_Participant" isHorizontal="true" isExpanded="true">
         <dc:Bounds x="0" y="0" width="1400" height="510" />
       </bpmndi:BPMNShape>
